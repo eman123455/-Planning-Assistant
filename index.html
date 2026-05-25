@@ -1,0 +1,454 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Planning Chat</title>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+          sans-serif;
+        background: #f5f5f7;
+        height: 100vh;
+        display: flex;
+      }
+
+      .chat-container {
+        width: 100%;
+        max-width: 1000px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        background: white;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.08);
+      }
+
+      /* Header */
+      .chat-header {
+        background: linear-gradient(to bottom, #ffffff, #f9f9fb);
+        border-bottom: 1px solid #e5e5e7;
+        padding: 20px 30px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .chat-header-icon {
+        font-size: 24px;
+      }
+
+      .chat-header-text h1 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1d1d1f;
+        margin-bottom: 3px;
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+      }
+
+      .chat-header-text p {
+        font-size: 13px;
+        color: #86868b;
+      }
+
+      /* Messages Container */
+      .messages-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: #ffffff;
+      }
+
+      .message {
+        display: flex;
+        animation: slideIn 0.25s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .message.user {
+        justify-content: flex-end;
+      }
+
+      .message.assistant {
+        justify-content: flex-start;
+      }
+
+      .message-bubble {
+        max-width: 70%;
+        padding: 12px 16px;
+        border-radius: 12px;
+        word-wrap: break-word;
+        line-height: 1.6;
+        font-size: 15px;
+      }
+
+      .message.user .message-bubble {
+        background: #0084ff;
+        color: white;
+        border-radius: 18px 18px 2px 18px;
+      }
+
+      .message.assistant .message-bubble {
+        background: #e5e5ea;
+        color: #1d1d1f;
+        border-radius: 18px 18px 18px 2px;
+      }
+
+      .typing-indicator {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 16px;
+        background: #e5e5ea;
+        border-radius: 18px 18px 18px 2px;
+        width: fit-content;
+      }
+
+      .typing-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #65676b;
+        animation: typing 1.4s infinite;
+      }
+
+      .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+
+      .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+
+      @keyframes typing {
+        0%,
+        60%,
+        100% {
+          opacity: 0.5;
+        }
+        30% {
+          opacity: 1;
+        }
+      }
+
+      /* Input Container */
+      .input-container {
+        padding: 16px 30px;
+        border-top: 1px solid #e5e5e7;
+        display: flex;
+        gap: 12px;
+        background: #ffffff;
+      }
+
+      .input-wrapper {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        background: #f0f0f2;
+        border: 1px solid #e5e5e7;
+        border-radius: 24px;
+        padding: 0 18px;
+        transition: all 0.2s ease;
+      }
+
+      .input-wrapper:focus-within {
+        background: #ffffff;
+        border-color: #0084ff;
+        box-shadow: 0 0 0 2px rgba(0, 132, 255, 0.1);
+      }
+
+      #goal {
+        flex: 1;
+        border: none;
+        outline: none;
+        padding: 12px 0;
+        font-size: 15px;
+        background: transparent;
+        font-family: inherit;
+        color: #1d1d1f;
+      }
+
+      #goal::placeholder {
+        color: #a1a1a6;
+      }
+
+      .send-btn {
+        background: #0084ff;
+        color: white;
+        border: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        font-size: 18px;
+        flex-shrink: 0;
+        box-shadow: 0 2px 8px rgba(0, 132, 255, 0.3);
+      }
+
+      .send-btn:hover:not(:disabled) {
+        background: #0073e6;
+        transform: scale(1.05);
+        box-shadow: 0 4px 12px rgba(0, 132, 255, 0.4);
+      }
+
+      .send-btn:active:not(:disabled) {
+        transform: scale(0.95);
+      }
+
+      .send-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      /* Scrollbar */
+      .messages-container::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .messages-container::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .messages-container::-webkit-scrollbar-thumb {
+        background: #d1d1d6;
+        border-radius: 4px;
+      }
+
+      .messages-container::-webkit-scrollbar-thumb:hover {
+        background: #a1a1a6;
+      }
+
+      /* Empty State */
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #86868b;
+        text-align: center;
+        gap: 12px;
+      }
+
+      .empty-state-icon {
+        font-size: 56px;
+        opacity: 0.6;
+        margin-bottom: 8px;
+      }
+
+      .empty-state-text {
+        font-size: 18px;
+        font-weight: 500;
+        color: #1d1d1f;
+      }
+
+      .empty-state-subtext {
+        font-size: 15px;
+        color: #86868b;
+        max-width: 340px;
+        line-height: 1.5;
+      }
+
+      @media (max-width: 768px) {
+        .message-bubble {
+          max-width: 85%;
+        }
+
+        .chat-header {
+          padding: 16px 20px;
+        }
+
+        .messages-container {
+          padding: 16px 20px;
+        }
+
+        .input-container {
+          padding: 12px 20px;
+        }
+
+        #goal {
+          font-size: 16px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="chat-container">
+      <div class="chat-header">
+        <div class="chat-header-icon">✨</div>
+        <div class="chat-header-text">
+          <h1>Planning Assistant</h1>
+          <p>Powered by AI</p>
+        </div>
+      </div>
+
+      <div class="messages-container" id="messagesContainer">
+        <div class="empty-state">
+          <div class="empty-state-icon">📋</div>
+          <div class="empty-state-text">Welcome to Planning Assistant</div>
+          <div class="empty-state-subtext">
+            Share your goal and I'll help you create a detailed, actionable plan
+          </div>
+        </div>
+      </div>
+
+      <div class="input-container">
+        <div class="input-wrapper">
+          <input type="text" id="goal" placeholder="Describe your goal..." />
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="generatePlan()">
+          ➤
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const messagesContainer = document.getElementById("messagesContainer");
+      const goalInput = document.getElementById("goal");
+      const sendBtn = document.getElementById("sendBtn");
+
+      function addMessage(text, isUser) {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `message ${isUser ? "user" : "assistant"}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+        bubble.textContent = text;
+
+        messageDiv.appendChild(bubble);
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        return bubble;
+      }
+
+      function clearEmptyState() {
+        const emptyState = messagesContainer.querySelector(".empty-state");
+        if (emptyState) {
+          emptyState.remove();
+        }
+      }
+
+      function showTypingIndicator() {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = "message assistant";
+        messageDiv.id = "typingIndicator";
+
+        const bubble = document.createElement("div");
+        bubble.className = "typing-indicator";
+
+        for (let i = 0; i < 3; i++) {
+          const dot = document.createElement("div");
+          dot.className = "typing-dot";
+          bubble.appendChild(dot);
+        }
+
+        messageDiv.appendChild(bubble);
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      }
+
+      function removeTypingIndicator() {
+        const indicator = document.getElementById("typingIndicator");
+        if (indicator) {
+          indicator.remove();
+        }
+      }
+
+      async function generatePlan() {
+        const goal = goalInput.value.trim();
+
+        if (!goal) {
+          return;
+        }
+
+        clearEmptyState();
+        addMessage(goal, true);
+        goalInput.value = "";
+
+        showTypingIndicator();
+        sendBtn.disabled = true;
+
+        try {
+          const res = await fetch("http://localhost:3000/plan", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ goal }),
+          });
+
+          const data = await res.json();
+
+          removeTypingIndicator();
+
+          if (data.error) {
+            addMessage("❌ " + data.error, false);
+            sendBtn.disabled = false;
+            return;
+          }
+
+          // Typing effect for response
+          const bubble = addMessage("", false);
+          let text = data.result;
+          let i = 0;
+
+          const interval = setInterval(() => {
+            bubble.textContent += text[i];
+            i++;
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            if (i >= text.length) {
+              clearInterval(interval);
+              sendBtn.disabled = false;
+            }
+          }, 8);
+        } catch (err) {
+          console.log(err);
+          removeTypingIndicator();
+          addMessage("❌ Unable to connect. Please check your server.", false);
+          sendBtn.disabled = false;
+        }
+      }
+
+      // Enter key to send
+      goalInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter" && !sendBtn.disabled) {
+          generatePlan();
+        }
+      });
+
+      // Focus on input on load
+      goalInput.focus();
+    </script>
+  </body>
+</html>
